@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pi05-so101-bench"
+version = "0.1.0"
+description = "Offline diagnostics for OpenPI/LeRobot/Evo-RLT SO-101 experiments"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+license = { file = "LICENSE" }
+
+[project.scripts]
+pi05-bench-chunks = "pi05_so101_bench.chunk_replay:main"
+pi05-bench-condition = "pi05_so101_bench.condition_sensitivity:main"
+pi05-bench-representations = "pi05_so101_bench.representation_probe:main"
+pi05-bench-norm-stats = "pi05_so101_bench.normalization:main"
+pi05-bench-oof-value = "pi05_so101_bench.oof_value:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
