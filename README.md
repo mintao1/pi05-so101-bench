@@ -22,13 +22,13 @@ The commands never open cameras, serial ports, or robot motors.
 
 ### Compare action chunks
 
-Input NPZ file: `chunks` with shape `[replan, horizon, action_dim]`, and optionally `latency_s` with one measured inference round-trip duration per replan.
+Input NPZ file: `chunks` with shape `[candidate_control_frame, horizon, action_dim]`; every row contains a prediction from the corresponding recorded frame. Optionally include `latency_s` with one measured inference round-trip duration per candidate frame.
 
 ```bash
-pi05-bench-chunks --input chunks.npz --output reports/chunks.json
+pi05-bench-chunks --input chunks.npz --output reports/chunks.json --fps 30
 ```
 
-The report compares 12 execution/blending policies and records chunk-boundary jump, velocity/acceleration summaries, and stale-action exposure. It is an offline replay of supplied predictions; it does not issue robot commands.
+The report compares 12 execution/blending policies over the same recorded control duration and records chunk-boundary jump, velocity/acceleration summaries, stale-action exposure, and latency at the replans each policy uses. It is an offline replay of supplied predictions; it does not issue robot commands.
 
 ### Measure prompt sensitivity
 
@@ -70,7 +70,7 @@ pi05-bench-oof-value --input value_features.npz --output reports/oof.json \
   --predictions reports/oof_predictions.npz --folds 5
 ```
 
-Episodes are kept intact across folds. This is a lightweight ridge baseline for auditing cross-fit behavior, not the project's value-network trainer.
+Episodes are kept intact across folds, and the prediction bundle stores a row-aligned fold assignment. This is a lightweight ridge baseline for auditing cross-fit behavior, not the project's value-network trainer.
 
 ## Reproducibility
 

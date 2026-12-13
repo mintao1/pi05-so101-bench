@@ -34,7 +34,7 @@ def _predict(x_train: np.ndarray, y_train: np.ndarray, x_eval: np.ndarray, alpha
     return x_eval @ weights
 
 
-def cross_fit(features: np.ndarray, targets: np.ndarray, episode_ids: np.ndarray, folds: int = 5, seed: int = 0, alpha: float = 1.0) -> tuple[np.ndarray, dict[str, object]]:
+def cross_fit(features: np.ndarray, targets: np.ndarray, episode_ids: np.ndarray, folds: int = 5, seed: int = 0, alpha: float = 1.0) -> tuple[np.ndarray, np.ndarray, dict[str, object]]:
     x = np.asarray(features, dtype=np.float64)
     y = np.asarray(targets, dtype=np.float64).reshape(-1)
     groups = np.asarray(episode_ids)
@@ -43,11 +43,13 @@ def cross_fit(features: np.ndarray, targets: np.ndarray, episode_ids: np.ndarray
     if not np.isfinite(x).all() or not np.isfinite(y).all() or alpha < 0 or not np.isfinite(alpha):
         raise ValueError("inputs and non-negative alpha must be finite")
     prediction = np.full(len(y), np.nan, dtype=np.float64)
+    fold_assignment = np.full(len(y), -1, dtype=np.int64)
     fold_reports = []
     for fold_index, heldout_groups in enumerate(_folds(groups, folds, seed)):
         valid = np.isin(groups, heldout_groups)
         train, test = np.flatnonzero(~valid), np.flatnonzero(valid)
         prediction[test] = _predict(x[train], y[train], x[test], alpha)
+        fold_assignment[test] = fold_index
         residual = prediction[test] - y[test]
         fold_reports.append({
             "fold": fold_index,
@@ -57,7 +59,7 @@ def cross_fit(features: np.ndarray, targets: np.ndarray, episode_ids: np.ndarray
             "rmse": float(np.sqrt(np.mean(residual**2))),
             "mae": float(np.mean(np.abs(residual))),
         })
-    return prediction, {
+    return prediction, fold_assignment, {
         "schema": "pi05_so101_bench.oof_value.v1",
         "folds": int(folds),
         "unique_episodes": int(len(np.unique(groups))),
@@ -80,13 +82,13 @@ def main() -> None:
     parser.add_argument("--alpha", type=float, default=1.0)
     args = parser.parse_args()
     with np.load(args.input, allow_pickle=False) as data:
-        prediction, report = cross_fit(data["features"], data["targets"], data["episode_ids"], args.folds, args.seed, args.alpha)
+        prediction, fold_assignment, report = cross_fit(data["features"], data["targets"], data["episode_ids"], args.folds, args.seed, args.alpha)
         targets = data["targets"]
         episode_ids = data["episode_ids"]
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.predictions).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(json.dumps(report, indent=2) + "\n")
-    np.savez_compressed(args.predictions, predictions=prediction, targets=targets, episode_ids=episode_ids)
+    np.savez_compressed(args.predictions, predictions=prediction, targets=targets, episode_ids=episode_ids, fold_assignment=fold_assignment)
     print(json.dumps({"output": args.output, "predictions": args.predictions, "oof_rmse": report["oof_rmse"]}))
 
 

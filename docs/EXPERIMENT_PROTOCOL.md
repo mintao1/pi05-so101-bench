@@ -13,7 +13,7 @@ Success rate alone is not evidence that the full training chain caused the chang
 
 ## Chunk policy comparison
 
-Use identical recorded policy predictions for all strategies. Save the input NPZ and its SHA-256. Report the 12 strategy metrics, action units, replanning timestamps, horizon, and any discarded incomplete tail. Offline metrics do not establish closed-loop safety or task success.
+Record or reconstruct one policy prediction for each candidate control frame and use that same array for every strategy. Save the input NPZ and its SHA-256. Report the 12 strategy metrics, action units, replanning cadence, horizon, and inference latency at selected replans. Offline metrics do not establish closed-loop safety or task success.
 
 ## Prompt sensitivity
 
